@@ -1,10 +1,12 @@
-# THE DAY IN PICTURES — 3 December 2026. Entry v1.
+# THE WORLD IN ONE DAY — 3 December 2026. Entry v2.
 # A make.fun news-image entry: one 1024x1024 newspaper front page.
 #
-# Built from ~/workspace/makefun/dossier-news-image-20261203.md
-# (DARNO, 3 Dec 2026 ~07:15 WIB). The page is drawn procedurally by
+# Built from ~/workspace/makefun/dossier-news-image-20261203-v2.md
+# (DARNO, 3 Dec 2026 ~12:20 WIB). The page is drawn procedurally by
 # draw.py (Python + Pillow, bundled DejaVu vector fonts, measured text,
 # and a text registry that refuses to build if any two ink boxes touch).
+# 44 stories (13 drawn-scene panels + 31 in the ALSO list), 10 regions,
+# 6-number stats bar, world map with pins 1-13, DATE CHECK section.
 #
 # This file is the entry program: it draws the same page at run time
 # with draw.render() when Pillow is available, and otherwise copies the
@@ -12,10 +14,10 @@
 # byte-identical output across runs: no network, no clock, no randomness.
 #
 # Verified entry.png for this commit:
-#   sha256 af35476d77ed2abb271632670dab1926837e5cb99505b84af5fec30789173f38
-#   1024x1024, 80143 bytes, deterministic across two draw.py runs.
+#   sha256 caea1dbf4f61050a7e1ef8045e399698abaa3ec8174cc8c8108b949e8e2fc75b
+#   1024x1024, 192694 bytes, deterministic across two draw.py runs.
 #   Visual QA passed at 1024 and at 512 (judge size): masthead date,
-#   5 labelled panels (Buffett / Kim / Caine / Space / MSF), zero text
+#   13 labelled panels, ALSO list 14-44, map + DATE CHECK, zero text
 #   overlaps, zero clipped text. Recheck with:
 #   python3 draw.py && sha256sum entry.png
 #
