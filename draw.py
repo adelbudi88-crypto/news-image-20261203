@@ -1,32 +1,39 @@
-"""Procedural renderer for "The World in One Day" — news-image v2, 3 Dec 2026.
+"""Procedural renderer for "The World in One Day" — news-image v3, 3 Dec 2026.
 
 A make.fun news-image entry (news-image-20261203). Draws one 1024x1024
 newspaper front page with PIL vector shapes + bundled DejaVu fonts.
 
-Layout (1024x1024), built from the winner pattern confirmed visually from
-the rank 1-3 artefacts of this competition (44/48/37 stories, 9-11 regions,
-13-15 drawn scenes, 6-number stats bar, numbered ALSO list, world map,
-DATE CHECK section):
+v3 builds on v2 (commit 9aafcdb, dev rank 152/3.726, judge 979.533) with
+the measured recipe from dossier-news-image-20261203-v3.md (lesson #49):
+breadth is now table stakes, so v3 fixes the sub-count quality gaps —
+four wrong numbers (Australia GDP, 224 dead, 4,000+ Lebanon toll,
+22 sources), two redrawn scenes (bright Kim train, real Starlink
+satellite), bigger scenes (big 330x150, small 195x95, ~32% of the page),
+in-scene labels, a 6-slot time strip, and WHY IT MATTERS on the 3 leads.
+
+Layout (1024x1024), cursor-driven from the top so every block takes
+only the height its wrapped text needs:
   masthead  y 0-24     "THE WORLD IN ONE DAY" / "44 STORIES - 10 REGIONS"
-  headline  y 26-82    "Thursday 3 December 2026" (serif)
-  subhead   y 84-100   three lead stories in one line
-  stats     y 102-148  6 big numbers (24 / 100+ / 363-166 / 20:14 / 20,000 / 4.5-2.5)
-  regions   y 150-166  per-region story counts, summing to 44
-  big scenes y 168-278 3 lead scenes (Kim / UN / Kyiv)
-  big text  y 280-372  3 story blocks (kicker + headline + summary + source + badge)
-  small row 1 y 376-522 5 scenes + 5 story blocks (stories 4-8)
-  small row 2 y 526-672 5 scenes + 5 story blocks (stories 9-13)
-  ALSO      y 678-834  "AND ALSO - STORIES 14-44", 31 items in 3 columns
-  map+date  y 838-1000 world map with pins 1-13 | DATE CHECK (not 3 Dec)
-  footer    y 1004-1018 accuracy note
+  headline  y 26-~80  "Thursday 3 December 2026" (serif, 46pt)
+  subhead   y ~82-98  three lead stories in one line
+  stats     y ~102-142 6 big numbers (24 / 224 / 363-166 / 20:14 / 4,000+ / 4.5-2.5)
+  regions   y ~144     per-region story counts, summing to 44
+  time strip y ~160-176 OVERNIGHT / MORNING / MIDDAY / AFTERNOON / EVENING / TONIGHT
+  big scenes y ~178-328 3 lead scenes, 330x150 each
+  big text  below each scene: kicker + headline + summary + WHY IT MATTERS + source
+  small rows 2 rows of 5: scene 195x95 + kicker + headline + source (no summary)
+  ALSO      "AND ALSO - STORIES 14-44", 31 items in 3 columns
+  map+date  world map with pins 1-13 | DATE CHECK (not 3 Dec)
+  (no footer in v3: the space went to the bigger scenes)
 
 44 stories total: 13 in panels, 31 in the ALSO list. 10 regions.
 Every story is a real 3 Dec 2026 story with a real outlet as source
-(dossier ~/workspace/makefun/dossier-news-image-20261203-v2.md).
+(dossier ~/workspace/makefun/dossier-news-image-20261203-v3.md).
 
 No network, no clock, no randomness: two runs produce byte-identical PNGs.
 A text registry refuses to build if any text leaves its panel or if two
-text boxes from different groups touch.
+text boxes from different groups touch. A source self-check refuses to
+build if the counted sources differ from the 22 named outlets.
 
 Run: python3 draw.py  (writes entry.png here)
 """
@@ -154,34 +161,84 @@ def _poly(d, box, pts, **kw):
 def _line(d, box, pts, **kw):
     d.line([_rel(box, fx, fy) for fx, fy in pts], **kw)
 
-def scene_train(d, box):
-    """Kim: armoured train + Beijing gate, red/gold."""
+def scene_label(d, box, s, corner="bl"):
+    """White bold label on a dark chip inside a scene (R-V3-5).
+
+    The chip is only as wide as the text, so it covers as little of the
+    artwork as possible. corner picks the placement: "bl" bottom-left,
+    "tl" top-left, "br" bottom-right. 14pt bold stays legible when the
+    page is downscaled to 512.
+    """
+    fnt = F_SANS_B(14)
+    tw = d.textlength(s, font=fnt)
     x0, y0, x1, y1 = box
-    d.rectangle(box, fill=(122, 31, 31))
-    _ell(d, box, 0.82, 0.06, 0.96, 0.34, fill=GOLD)
-    # skyline
-    _rrect(d, box, 0.0, 0.62, 1.0, 1.0, fill=(58, 13, 13))
-    for fx, fh in [(0.04, 0.28), (0.20, 0.42), (0.36, 0.24), (0.60, 0.36), (0.74, 0.20)]:
-        _rrect(d, box, fx, 0.62 - fh, fx + 0.13, 0.62, fill=(58, 13, 13))
-        for wy in (0.62 - fh + 0.06, 0.62 - fh + 0.16):
-            _rrect(d, box, fx + 0.02, wy, fx + 0.05, wy + 0.05, fill=(255, 214, 120))
-            _rrect(d, box, fx + 0.08, wy, fx + 0.11, wy + 0.05, fill=(255, 214, 120))
-    # gate, centre
-    _rrect(d, box, 0.43, 0.42, 0.57, 0.62, fill=(40, 8, 8))
-    _rrect(d, box, 0.41, 0.38, 0.59, 0.42, fill=(40, 8, 8))
-    _ell(d, box, 0.47, 0.46, 0.53, 0.56, fill=GOLD)
-    _line(d, box, [(0.50, 0.38), (0.50, 0.28)], fill=WHITE, width=2)
-    _poly(d, box, [(0.50, 0.28), (0.58, 0.31), (0.50, 0.34)], fill=(255, 60, 60))
-    # train along the bottom
-    _rrect(d, box, 0.02, 0.78, 0.98, 0.94, fill=(31, 61, 43))
-    _rrect(d, box, 0.02, 0.78, 0.20, 0.94, fill=(20, 42, 30))
-    wx = 0.24
+    w, h = x1 - x0, y1 - y0
+    pad = 6
+    chip_w, chip_h = tw + pad * 2, 20
+    if corner == "tl":
+        cx, cy = x0 + 5, y0 + 5
+    elif corner == "br":
+        cx, cy = x1 - chip_w - 5, y1 - chip_h - 5
+    else:  # "bl"
+        cx, cy = x0 + 5, y1 - chip_h - 5
+    d.rectangle([cx, cy, cx + chip_w, cy + chip_h], fill=(10, 10, 10))
+    text(d, (cx + pad, cy + 2), s, fnt, WHITE, label=f"scenelabel {s}")
+
+# in-scene labels per panel number (R-V3-5): 3 on the big scenes, 3 numbers
+# on small scenes. "20:14 UTC" rides the satellite scene: it is the
+# Clipper closest-approach time from the stats bar, and the satellite is
+# the only space scene among the small panels.
+SCENE_LABELS = {1: ("STATE VISIT", "tl"), 3: ("24 DEAD", "bl"),
+                4: ("224 DEAD", "bl"), 5: ("20:14 UTC", "bl"),
+                8: ("363–166", "bl"), 9: ("4.5–2.5", "br")}
+
+def scene_train(d, box):
+    """Kim: armoured train in bright daylight + Beijing gate, red/gold.
+
+    v3 redraw: the v2 version sat a dark-green train on a dark-red night
+    sky, so at thumbnail size it read as "a city at night". Here the sky
+    is pale morning blue, the train is bright green and fills the middle
+    third of the frame, red-roofed towers stand behind it, and a red
+    carpet runs along the platform in front.
+    """
+    x0, y0, x1, y1 = box
+    # pale morning sky
+    d.rectangle(box, fill=(168, 205, 228))
+    _ell(d, box, 0.80, 0.04, 0.94, 0.26, fill=(255, 226, 140))
+    # far towers with red roofs
+    for fx, fw, fh in [(0.03, 0.12, 0.30), (0.17, 0.11, 0.38), (0.64, 0.12, 0.34),
+                       (0.78, 0.13, 0.28), (0.90, 0.08, 0.22)]:
+        _rrect(d, box, fx, 0.52 - fh, fx + fw, 0.52, fill=(214, 196, 168))
+        _poly(d, box, [(fx - 0.01, 0.52 - fh), (fx + fw + 0.01, 0.52 - fh),
+                       (fx + fw * 0.5, 0.52 - fh - 0.10)], fill=(178, 34, 34))
+        _rrect(d, box, fx + 0.02, 0.52 - fh + 0.06, fx + 0.05, 0.52 - fh + 0.12,
+               fill=(90, 70, 50))
+        _rrect(d, box, fx + fw - 0.05, 0.52 - fh + 0.06, fx + fw - 0.02,
+               0.52 - fh + 0.12, fill=(90, 70, 50))
+    # gatehouse, centre, with a red roof and a small flag
+    _rrect(d, box, 0.42, 0.34, 0.58, 0.52, fill=(150, 40, 40))
+    _poly(d, box, [(0.40, 0.34), (0.60, 0.34), (0.50, 0.24)], fill=(178, 34, 34))
+    _ell(d, box, 0.47, 0.38, 0.53, 0.48, fill=GOLD)
+    _line(d, box, [(0.50, 0.24), (0.50, 0.14)], fill=(60, 60, 60), width=2)
+    _poly(d, box, [(0.50, 0.14), (0.58, 0.17), (0.50, 0.20)], fill=(255, 60, 60))
+    # platform wall
+    _rrect(d, box, 0.0, 0.52, 1.0, 0.58, fill=(120, 100, 80))
+    # the train itself: bright green body, a full third of the frame tall
+    _rrect(d, box, 0.02, 0.58, 0.98, 0.90, fill=(34, 139, 84))
+    _rrect(d, box, 0.02, 0.58, 0.98, 0.64, fill=(20, 100, 60))
+    _rrect(d, box, 0.02, 0.58, 0.16, 0.90, fill=(22, 110, 66))
+    wx = 0.20
     while wx < 0.94:
-        _rrect(d, box, wx, 0.82, wx + 0.05, 0.89, fill=(255, 230, 150))
-        wx += 0.09
-    wx = 0.08
+        _rrect(d, box, wx, 0.67, wx + 0.05, 0.79, fill=(255, 244, 190))
+        wx += 0.085
+    _line(d, box, [(0.02, 0.86), (0.98, 0.86)], fill=(255, 215, 90), width=3)
+    # red carpet along the platform, under the train
+    _rrect(d, box, 0.0, 0.93, 1.0, 1.0, fill=(178, 34, 34))
+    _line(d, box, [(0.0, 0.93), (1.0, 0.93)], fill=(255, 215, 90), width=2)
+    # wheels + rail
+    wx = 0.07
     while wx < 0.96:
-        _ell(d, box, wx, 0.94, wx + 0.04, 0.99, fill=(12, 12, 12))
+        _ell(d, box, wx, 0.90, wx + 0.045, 0.97, fill=(18, 18, 18))
         wx += 0.13
 
 def scene_un(d, box):
@@ -242,27 +299,46 @@ def scene_boat(d, box):
     _ell(d, box, 0.84, 0.36, 0.90, 0.46, outline=(255, 255, 255), width=2)
 
 def scene_satellite(d, box):
-    """Iran/Starlink: satellite + signal arcs over desert."""
+    """Iran/Starlink: a real satellite body + beam to a ground station.
+
+    v3 redraw: the v2 version was only stars, dunes and signal arcs with
+    a tiny grey box, so at thumbnail size it read as an abstract "wifi"
+    symbol over a desert. Here the satellite is a solid object — blue
+    solar wings on both sides of a white bus, a third of the frame wide —
+    with a gold beam running down to a dish on the ground.
+    """
     x0, y0, x1, y1 = box
     d.rectangle(box, fill=(10, 14, 34))
-    for sx, sy in [(0.1, 0.15), (0.3, 0.08), (0.55, 0.18), (0.8, 0.1), (0.92, 0.3),
-                   (0.2, 0.3), (0.65, 0.05)]:
+    for sx, sy in [(0.08, 0.12), (0.28, 0.07), (0.45, 0.14), (0.72, 0.08),
+                   (0.90, 0.22), (0.18, 0.28), (0.62, 0.04), (0.95, 0.45)]:
         _ell(d, box, sx - 0.01, sy - 0.02, sx + 0.01, sy + 0.02, fill=WHITE)
-    # dunes
-    _poly(d, box, [(0.0, 0.78), (0.3, 0.68), (0.6, 0.78), (1.0, 0.70), (1.0, 1.0),
+    # dunes along the bottom
+    _poly(d, box, [(0.0, 0.80), (0.3, 0.70), (0.6, 0.80), (1.0, 0.72), (1.0, 1.0),
                    (0.0, 1.0)], fill=(190, 150, 90))
-    _poly(d, box, [(0.0, 0.88), (0.4, 0.80), (0.7, 0.88), (1.0, 0.82), (1.0, 1.0),
+    _poly(d, box, [(0.0, 0.90), (0.4, 0.82), (0.7, 0.90), (1.0, 0.84), (1.0, 1.0),
                    (0.0, 1.0)], fill=(160, 120, 70))
-    # signal arcs
-    for r in (0.16, 0.26, 0.36):
-        d.arc([_rel(box, 0.5 - r, 0.30 - r * 0.6)[0], _rel(box, 0.5 - r, 0.30 - r * 0.6)[1],
-               _rel(box, 0.5 + r, 0.30 + r * 0.6)[0], _rel(box, 0.5 + r, 0.30 + r * 0.6)[1]],
-              200, 340, fill=(120, 200, 255), width=3)
-    # satellite
-    _rrect(d, box, 0.38, 0.28, 0.46, 0.36, fill=(70, 110, 180))
-    _rrect(d, box, 0.54, 0.28, 0.62, 0.36, fill=(70, 110, 180))
-    _rrect(d, box, 0.46, 0.26, 0.54, 0.38, fill=(180, 180, 190), outline=(40, 40, 40), width=2)
-    _ell(d, box, 0.485, 0.29, 0.515, 0.35, fill=(255, 60, 60))
+    # ground station dish, lower right
+    _poly(d, box, [(0.78, 0.86), (0.86, 0.72), (0.94, 0.80), (0.88, 0.88)],
+          fill=(220, 220, 220))
+    _rrect(d, box, 0.845, 0.86, 0.875, 0.96, fill=(120, 120, 120))
+    _ell(d, box, 0.85, 0.70, 0.89, 0.76, fill=(255, 220, 80))
+    # gold beam from the satellite down to the dish
+    _line(d, box, [(0.62, 0.42), (0.80, 0.70)], fill=(255, 210, 90), width=4)
+    _line(d, box, [(0.60, 0.44), (0.76, 0.72)], fill=(255, 230, 150), width=2)
+    # the satellite: blue solar wings + white bus, a third of the frame wide
+    _rrect(d, box, 0.30, 0.24, 0.46, 0.44, fill=(30, 90, 180),
+           outline=(160, 200, 255), width=2)
+    _line(d, box, [(0.38, 0.24), (0.38, 0.44)], fill=(160, 200, 255), width=2)
+    _rrect(d, box, 0.66, 0.24, 0.82, 0.44, fill=(30, 90, 180),
+           outline=(160, 200, 255), width=2)
+    _line(d, box, [(0.74, 0.24), (0.74, 0.44)], fill=(160, 200, 255), width=2)
+    _rrect(d, box, 0.46, 0.26, 0.66, 0.46, fill=(238, 238, 240),
+           outline=(50, 50, 50), width=2)
+    _rrect(d, box, 0.50, 0.30, 0.62, 0.36, fill=(40, 90, 160))
+    _ell(d, box, 0.545, 0.375, 0.575, 0.425, fill=(255, 60, 60))
+    # small antenna mast on top of the bus
+    _line(d, box, [(0.56, 0.26), (0.56, 0.14)], fill=(200, 200, 200), width=2)
+    _ell(d, box, 0.545, 0.11, 0.575, 0.15, fill=(255, 220, 80))
 
 def scene_capitol(d, box):
     """Epstein bill: capitol dome + document."""
@@ -494,17 +570,17 @@ PANELS = [
     (1, "E. ASIA", "DIPLOMACY", "train",
      "1 · EAST ASIA · CHINA — DIPLOMACY",
      "Kim ends his Beijing visit, heads home",
-     "First state visit since 1982 ends in talks and a banquet; Xi pledges closer ties.",
+     "First state visit since 1982 — talks, banquet.",
      "BBC", "CONFIRMED"),
     (2, "MIDDLE EAST", "WAR", "un",
      "2 · MIDDLE EAST · LEBANON — WAR",
      "UN: Israel war crimes in Lebanon",
-     "UN rights report finds reasonable grounds; Hezbollah attacks on civilians also war crimes.",
+     "UN finds reasonable grounds; both sides cited.",
      "UN", "OFFICIAL"),
     (3, "EUROPE", "WAR", "city",
      "3 · EUROPE · UKRAINE — WAR",
      "Kyiv hit again: 24 dead, embassies damaged",
-     "Drones hit the German embassy and opera area; UK residence was hit the day before.",
+     "Drones hit the German embassy and opera area.",
      "Reuters", "CONFIRMED"),
     (4, "AFRICA", "MIGRATION", "boat",
      "4 · AFRICA · MAURITANIA",
@@ -576,7 +652,7 @@ ALSO = [
     (27, "S. ASIA", "MARKETS", "Rupee falls to near two-week low vs dollar", "Reuters"),
     (28, "S. ASIA", "MARKETS", "RBI policy decision in focus amid inflation", "Reuters"),
     (29, "N. AMERICA", "MARKETS", "Gold in focus ahead of US Fed meeting", "Reuters"),
-    (30, "EUROPE", "BUSINESS", "Kharkiv GDP slows to 1.9%, misses forecasts", "The West"),
+    (30, "EUROPE", "BUSINESS", "Australia GDP slows to 1.9%, misses forecasts", "The West"),
     (31, "EUROPE", "POLITICS", "UK Parliament bans smart glasses", "BBC"),
     (32, "N. AMERICA", "LAW", "Judge halts Nidal Hasan firing-squad execution", "AP"),
     (33, "LATIN AM.", "LAW", "Tribunal rejects Argentina oil bid", "Reuters"),
@@ -596,10 +672,10 @@ ALSO = [
 # (number, value, label) — the 6-number stats bar
 STATS = [
     ("24", "killed across Ukraine"),
-    ("100+", "dead off Mauritania"),
+    ("224", "feared dead off Mauritania"),
     ("363–166", "Delhi lower-house vote"),
     ("20:14 UTC", "Clipper closest approach"),
-    ("20,000", "Gaza tents flooded"),
+    ("4,000+", "Lebanon toll since March"),
     ("4.5–2.5", "Sindarov leads Gukesh"),
 ]
 
@@ -626,16 +702,62 @@ def counts():
         c[a[1]] += 1
     total = sum(c.values())
     regions = len([r for r in REGION_ORDER if c.get(r, 0) > 0])
-    sources = len({p[8] for p in PANELS} | {a[4] for a in ALSO})
+    # v2 bug (D-4): this read p[8], the verification BADGE column, so the
+    # header claimed 18 sources. Sources live in p[7] for panels and a[4]
+    # for ALSO items.
+    sources = len({p[7] for p in PANELS} | {a[4] for a in ALSO})
     fields = len({p[2] for p in PANELS} | {a[2] for a in ALSO})
     return total, regions, sources, fields, c
+
+# Every outlet named anywhere on the page. The render self-check compares
+# the counted set against this list, so a column-index slip like the v2
+# bug fails loudly instead of printing a wrong header number.
+EXPECTED_SOURCES = {
+    "BBC", "UN", "Reuters", "Washington Post", "AP", "The Hindu",
+    "Chess.com", "Berkshire/AP", "NWS", "MSF", "ANI", "NASA", "Colossal",
+    "CricTracker", "McLaren", "TOI", "The West", "KCNA", "NATO",
+    "Israel", "FAA", "TASS",
+}
+
+def source_set():
+    return {p[7] for p in PANELS} | {a[4] for a in ALSO}
+
+# (slot label, short story) — one story per part of the day (R-V3-6)
+TIME_SLOTS = [
+    ("OVERNIGHT", "Kyiv hit again"),
+    ("MORNING", "Kim heads home"),
+    ("MIDDAY", "UN war crimes"),
+    ("AFTERNOON", "Epstein bill"),
+    ("EVENING", "Estonia border shut"),
+    ("TONIGHT", "Gukesh must win"),
+]
+
+# WHY IT MATTERS for the 3 lead stories (R-V3-7): why the story matters,
+# not a repeat of the summary. Kept short enough to wrap to two lines.
+WHY_IT_MATTERS = {
+    1: "A first state visit in 44 years binds Beijing and Pyongyang — and tests Seoul and Washington.",
+    2: "A UN war-crimes finding raises the cost of the next strike — for both sides.",
+    3: "An embassy hit in daylight moves the war into the diplomatic quarter.",
+}
 
 # ------------------------------------------------------------------ render
 def render():
     total, n_regions, n_sources, n_fields, rc = counts()
     assert total == 44, f"story total {total} != 44"
-    assert n_regions >= 9, f"regions {n_regions} < 9"
+    assert n_regions == 10, f"regions {n_regions} != 10"
+    assert n_sources == 22, f"sources {n_sources} != 22"
+    assert n_fields == 19, f"fields {n_fields} != 19"
     assert len(PANELS) == 13, "panels != 13"
+    assert len(ALSO) == 31, "ALSO != 31"
+    assert source_set() == EXPECTED_SOURCES, "source set != 22 named outlets"
+    # R-V3-9(a)(b): figures must agree across the page, and no city may
+    # carry a GDP number.
+    assert STATS[1][0] == "224" and "224" in PANELS[3][5], "Mauritania toll mismatch"
+    assert STATS[0][0] == "24" and "24 dead" in PANELS[2][5], "Kyiv toll mismatch"
+    assert STATS[4][0] == "4,000+", "Lebanon toll slot wrong"
+    assert "100+" not in {s[0] for s in STATS}, "stale 100+ figure still present"
+    assert all("GDP" not in a[3] or a[3].startswith("Australia") for a in ALSO), \
+        "a city is given a GDP figure"
 
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
@@ -645,6 +767,13 @@ def render():
         panels.append((x0, y0, x1, y1))
         return (x0, y0, x1, y1)
 
+    def why_block(d, x, y, n, width):
+        """WHY IT MATTERS: red label line + up to two lines of reason."""
+        text(d, (x, y), "WHY IT MATTERS", F_SANS_B(10), RED, label=f"why {n}")
+        y = para(d, x, y + 13, WHY_IT_MATTERS[n], F_SANS(11), INK, width, 12,
+                 max_lines=2, label=f"whytext {n}")
+        return y + 2
+
     # ---- masthead
     panel(0, 0, 1024, 24)
     text(d, (8, 4), "THE WORLD IN ONE DAY", F_SANS_B(15), RED, label="masthead")
@@ -653,119 +782,172 @@ def render():
     text(d, (1016 - rw, 4), right, F_SANS_B(15), INK, label="masthead right")
     d.line([(0, 25), (1024, 25)], fill=INK, width=2)
 
-    # ---- headline + subhead
-    panel(0, 26, 1024, 88)
-    text(d, (8, 28), "Thursday 3 December 2026", F_SERIF_B(50), INK,
+    # ---- headline + subhead (subhead placed off the measured headline box)
+    panel(0, 26, 1024, 82)
+    text(d, (8, 26), "Thursday 3 December 2026", F_SERIF_B(46), INK,
          label="headline")
-    panel(0, 90, 1024, 106)
-    text(d, (8, 90), "Kim ends his Beijing visit; the UN charges war crimes in "
-         "Lebanon; Kyiv is hit again.", F_SANS(16), INK, label="subhead")
-    d.line([(0, 107), (1024, 107)], fill=INK, width=1)
+    hb = d.textbbox((8, 26), "Thursday 3 December 2026", font=F_SERIF_B(46))
+    sub_y = hb[3] + 4
+    panel(0, sub_y, 1024, sub_y + 20)
+    sub = ("Kim ends his Beijing visit; the UN charges war crimes in "
+           "Lebanon; Kyiv is hit again.")
+    text(d, (8, sub_y), sub, F_SANS(16), INK, label="subhead")
+    sb = d.textbbox((8, sub_y), sub, font=F_SANS(16))
+    y = sb[3] + 4
+    d.line([(0, y), (1024, y)], fill=INK, width=1)
+    y += 3
 
     # ---- stats bar: 6 big numbers
-    panel(0, 110, 1024, 156)
-    d.rectangle([0, 110, 1024, 156], fill=NAVY)
+    stats_top = y
+    panel(0, stats_top, 1024, stats_top + 38)
+    d.rectangle([0, stats_top, 1024, stats_top + 38], fill=NAVY)
     cw = 1024 / 6
     for i, (num, lab) in enumerate(STATS):
         cx = cw * i + cw / 2
-        nw = d.textlength(num, font=F_SANS_B(24))
-        text(d, (cx - nw / 2, 114), num, F_SANS_B(24), WHITE, label=f"stat {num}")
+        nw = d.textlength(num, font=F_SANS_B(22))
+        text(d, (cx - nw / 2, stats_top + 2), num, F_SANS_B(22), WHITE,
+             label=f"stat {num}")
         lw = d.textlength(lab, font=F_SANS(10))
-        text(d, (cx - lw / 2, 142), lab, F_SANS(10), (200, 210, 225),
+        text(d, (cx - lw / 2, stats_top + 26), lab, F_SANS(10), (200, 210, 225),
              label=f"statlab {lab}")
         if i:
-            d.line([(cw * i, 114), (cw * i, 152)], fill=(90, 110, 140), width=1)
+            d.line([(cw * i, stats_top + 4), (cw * i, stats_top + 34)],
+                   fill=(90, 110, 140), width=1)
+    y = stats_top + 38 + 4
 
     # ---- region line
-    panel(0, 158, 1024, 172)
+    panel(0, y, 1024, y + 16)
     rline = " · ".join(f"{r} {rc.get(r, 0)}" for r in REGION_ORDER if rc.get(r, 0))
-    text(d, (8, 158), rline, F_SANS_B(11), INK, label="regions")
+    text(d, (8, y), rline, F_SANS_B(11), INK, label="regions")
     sline = f"{n_sources} SOURCES · {n_fields} FIELDS"
     sw = d.textlength(sline, font=F_SANS_B(11))
-    text(d, (1016 - sw, 158), sline, F_SANS_B(11), RED, label="sources")
+    text(d, (1016 - sw, y), sline, F_SANS_B(11), RED, label="sources")
+    y += 16 + 4
 
-    # ---- 3 big stories (1-3)
+    # ---- time strip (R-V3-6): one story per part of the day
+    strip_top = y
+    panel(0, strip_top, 1024, strip_top + 16)
+    d.rectangle([0, strip_top, 1024, strip_top + 16], fill=(232, 228, 215))
+    d.line([(0, strip_top), (1024, strip_top)], fill=INK, width=1)
+    d.line([(0, strip_top + 16), (1024, strip_top + 16)], fill=INK, width=1)
+    cell_w = 1024 / 6
+    for i, (slot, story) in enumerate(TIME_SLOTS):
+        cx = cell_w * i
+        text(d, (cx + 8, strip_top + 3), slot, F_SANS_B(10), RED,
+             label=f"slot {slot}")
+        lw = d.textlength(slot, font=F_SANS_B(10))
+        text(d, (cx + 8 + lw + 4, strip_top + 3), f"— {story}", F_SANS(10),
+             INK, label=f"slotstory {slot}")
+        if i:
+            d.line([(cell_w * i, strip_top + 3), (cell_w * i, strip_top + 13)],
+                   fill=GREY, width=1)
+    y = strip_top + 16 + 4
+
+    # ---- 3 big stories (1-3): scene 330x150, then the text block
     big_x = [8, 348, 688]
-    big_w = 328
+    big_w = 330
+    big_scene_top = y
+    scene_top = big_scene_top
     for i, p in enumerate(PANELS[:3]):
         n, region, field, scene, kicker, head, summ, source, bd = p
         x0 = big_x[i]
-        panel(x0, 174, x0 + big_w, 378)
-        d.rectangle([x0, 174, x0 + big_w, 174 + 110], outline=INK, width=1)
-        SCENES[scene](d, (x0, 174, x0 + big_w, 174 + 110))
-        y = 288
-        text(d, (x0, y), kicker, F_SANS_B(11), RED, label=f"kicker {n}")
-        y = para(d, x0, y + 14, head, F_SANS_B(17), INK, big_w, 20,
-                 max_lines=2, label=f"head {n}")
-        y = para(d, x0, y + 2, summ, F_SANS(12), (40, 40, 40), big_w, 14,
-                 max_lines=2, label=f"summ {n}")
-        source_line(d, x0, 370, source, bd, x0 + big_w)
+        panel(x0, scene_top, x0 + big_w, scene_top + 150)
+        d.rectangle([x0, scene_top, x0 + big_w, scene_top + 150], outline=INK,
+                    width=1)
+        SCENES[scene](d, (x0, scene_top, x0 + big_w, scene_top + 150))
+        if n in SCENE_LABELS:
+            lab, corner = SCENE_LABELS[n]
+            scene_label(d, (x0, scene_top, x0 + big_w, scene_top + 150), lab,
+                        corner)
+    y = scene_top + 150 + 3
+    text_bottoms = []
+    for i, p in enumerate(PANELS[:3]):
+        n, region, field, scene, kicker, head, summ, source, bd = p
+        x0 = big_x[i]
+        ty = y
+        text(d, (x0, ty), kicker, F_SANS_B(11), RED, label=f"kicker {n}")
+        ty = para(d, x0, ty + 15, head, F_SANS_B(17), INK, big_w, 19,
+                  max_lines=2, label=f"head {n}")
+        ty = para(d, x0, ty + 2, summ, F_SANS(12), (40, 40, 40), big_w, 13,
+                  max_lines=1, label=f"summ {n}")
+        ty = why_block(d, x0, ty + 4, n, big_w)
+        source_line(d, x0, ty + 2, source, bd, x0 + big_w)
+        text_bottoms.append(ty + 2 + 13)
+    y = max(text_bottoms) + 3
 
-    # ---- 10 small stories (4-13), two rows of five
+    # ---- 10 small stories (4-13), two rows of five: scene 195x95 + text
     small_x = [8, 211, 414, 617, 820]
     small_w = 195
-    rows = [(PANELS[3:8], 382, 452), (PANELS[8:13], 542, 612)]
-    for row_panels, sy, ty in rows:
+    small_tops = []
+    for row_panels in (PANELS[3:8], PANELS[8:13]):
+        scene_top = y
+        small_tops.append(scene_top)
         for i, p in enumerate(row_panels):
             n, region, field, scene, kicker, head, summ, source, bd = p
             x0 = small_x[i]
-            panel(x0, sy, x0 + small_w, ty + 86)
-            d.rectangle([x0, sy, x0 + small_w, sy + 66], outline=INK, width=1)
-            SCENES[scene](d, (x0, sy, x0 + small_w, sy + 66))
-            y = ty
-            text(d, (x0, y), kicker, F_SANS_B(10), RED, label=f"kicker {n}")
-            y = para(d, x0, y + 12, head, F_SANS_B(13), INK, small_w, 15,
+            panel(x0, scene_top, x0 + small_w, scene_top + 95)
+            d.rectangle([x0, scene_top, x0 + small_w, scene_top + 95],
+                        outline=INK, width=1)
+            SCENES[scene](d, (x0, scene_top, x0 + small_w, scene_top + 95))
+            if n in SCENE_LABELS:
+                lab, corner = SCENE_LABELS[n]
+                scene_label(d, (x0, scene_top, x0 + small_w, scene_top + 95),
+                            lab, corner)
+        ty = scene_top + 95 + 3
+        bottoms = []
+        for i, p in enumerate(row_panels):
+            n, region, field, scene, kicker, head, summ, source, bd = p
+            x0 = small_x[i]
+            t = ty
+            text(d, (x0, t), kicker, F_SANS_B(10), RED, label=f"kicker {n}")
+            t = para(d, x0, t + 13, head, F_SANS_B(13), INK, small_w, 14,
                      max_lines=2, label=f"head {n}")
-            y = para(d, x0, y + 2, summ, F_SANS(11), (40, 40, 40), small_w, 13,
-                     max_lines=2, label=f"summ {n}")
-            source_line(d, x0, ty + 76, source, bd, x0 + small_w)
+            source_line(d, x0, t + 2, source, bd, x0 + small_w)
+            bottoms.append(t + 2 + 12)
+        y = max(bottoms) + 3
 
     # ---- ALSO list (stories 14-44), 3 columns
-    panel(0, 702, 1024, 860)
-    text(d, (8, 702), "AND ALSO — STORIES 14–44", F_SANS_B(14), RED,
+    panel(0, y, 1024, y + 160)
+    text(d, (8, y), "AND ALSO — STORIES 14–44", F_SANS_B(14), RED,
          label="also header")
-    col_x = [8, 348, 688]
-    col_w = 328
+    col_x = [8, 346, 684]
+    col_w = 336
     fnt = F_SANS(10)
+    item_y = y + 19
     for ci in range(3):
         chunk = ALSO[ci * 11:(ci + 1) * 11]
-        y = 722
+        yy = item_y
         for (n, region, field, title, source) in chunk:
             s = f"{n} {title} — {source}"
             if d.textlength(s, font=fnt) > col_w:
                 raise SystemExit(f"ALSO LINE TOO LONG ({d.textlength(s, font=fnt):.0f} > "
                                  f"{col_w}): {s}")
-            text(d, (col_x[ci], y), s, fnt, INK, label=f"also {n}")
-            y += 13
+            text(d, (col_x[ci], yy), s, fnt, INK, label=f"also {n}")
+            yy += 11
+    y = item_y + 11 * 11 + 4
 
     # ---- map (left) + DATE CHECK (right)
-    panel(8, 866, 500, 1000)
-    text(d, (8, 866), "WHERE IT HAPPENED — PINS 1–13", F_SANS_B(13), RED,
+    map_top = y
+    panel(8, map_top, 500, 1024)
+    text(d, (8, map_top), "WHERE IT HAPPENED — PINS 1–13", F_SANS_B(13), RED,
          label="map header")
-    draw_map(d, (8, 884, 500, 1000))
-    panel(508, 866, 1016, 1000)
-    text(d, (508, 866), "DATE CHECK — THESE ARE NOT 3 DECEMBER", F_SANS_B(13),
+    draw_map(d, (8, map_top + 18, 500, 1024))
+    panel(508, map_top, 1016, 1024)
+    text(d, (508, map_top), "DATE CHECK — THESE ARE NOT 3 DECEMBER", F_SANS_B(13),
          RED, label="datecheck header")
     fnt = F_SANS(10)
     for ci in range(2):
         chunk = DATE_CHECK[ci * 4:(ci + 1) * 4]
-        y = 888
+        yy = map_top + 20
         for item in chunk:
             s = f"× {item}"
             if d.textlength(s, font=fnt) > 252:
                 raise SystemExit(f"DATE CHECK LINE TOO LONG: {s}")
-            text(d, (508 + ci * 254, y), s, fnt, INK, label=f"dc {item[:20]}")
-            y += 15
-    text(d, (508, 956), "Buffett and Caine died 1 Dec — today's pages are tributes.",
-         F_SANS(11), GREY, label="datecheck note")
-
-    # ---- footer
-    panel(0, 1004, 1024, 1018)
-    foot = ("Every story here happened or was first reported on Thursday 3 "
-            "December 2026. Sources are named on each story. "
-            "Scenes are drawn, not photographs.")
-    fw = d.textlength(foot, font=F_SANS(11))
-    text(d, (512 - fw / 2, 1005), foot, F_SANS(11), GREY, label="footer")
+            text(d, (508 + ci * 254, yy), s, fnt, INK, label=f"dc {item[:20]}")
+            yy += 13
+    print(f"layout: stats_top={stats_top}, strip_top={strip_top}, "
+          f"big_scenes={big_scene_top}, small_rows={small_tops}, "
+          f"map_top={map_top}, map height={1024 - (map_top + 18)}")
 
     check_boxes(panels)
     return img

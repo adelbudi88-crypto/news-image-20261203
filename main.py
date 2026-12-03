@@ -1,12 +1,13 @@
-# THE WORLD IN ONE DAY — 3 December 2026. Entry v2.
+# THE WORLD IN ONE DAY — 3 December 2026. Entry v3.
 # A make.fun news-image entry: one 1024x1024 newspaper front page.
 #
-# Built from ~/workspace/makefun/dossier-news-image-20261203-v2.md
-# (DARNO, 3 Dec 2026 ~12:20 WIB). The page is drawn procedurally by
-# draw.py (Python + Pillow, bundled DejaVu vector fonts, measured text,
-# and a text registry that refuses to build if any two ink boxes touch).
-# 44 stories (13 drawn-scene panels + 31 in the ALSO list), 10 regions,
-# 6-number stats bar, world map with pins 1-13, DATE CHECK section.
+# Built from ~/workspace/makefun/dossier-news-image-20261203-v3.md
+# (DARNO, 3 Dec 2026 ~13:20 WIB; lesson #49). The page is drawn
+# procedurally by draw.py (Python + Pillow, bundled DejaVu vector fonts,
+# measured text, and a text registry that refuses to build if any two ink
+# boxes touch). 44 stories (13 drawn-scene panels + 31 in the ALSO list),
+# 10 regions, 6-number stats bar, 6-slot time strip, WHY IT MATTERS on the
+# 3 lead stories, in-scene labels, world map with pins 1-13, DATE CHECK.
 #
 # This file is the entry program: it draws the same page at run time
 # with draw.render() when Pillow is available, and otherwise copies the
@@ -14,11 +15,12 @@
 # byte-identical output across runs: no network, no clock, no randomness.
 #
 # Verified entry.png for this commit:
-#   sha256 caea1dbf4f61050a7e1ef8045e399698abaa3ec8174cc8c8108b949e8e2fc75b
-#   1024x1024, 192694 bytes, deterministic across two draw.py runs.
+#   sha256 4ef9af1ac9a711e0aac87c34a6f19c893046952f5afd299de6eaadc0b9fb99c4
+#   1024x1024, 179218 bytes, deterministic across three draw.py runs.
 #   Visual QA passed at 1024 and at 512 (judge size): masthead date,
 #   13 labelled panels, ALSO list 14-44, map + DATE CHECK, zero text
-#   overlaps, zero clipped text. Recheck with:
+#   overlaps, zero clipped text, scene-headline match 13/13 from crops.
+#   Recheck with:
 #   python3 draw.py && sha256sum entry.png
 #
 # Run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
